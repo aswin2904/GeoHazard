@@ -1,0 +1,104 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoHazard - Authority Verification Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        <header class="flex justify-between items-center border-b border-slate-800 pb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-red-500">GeoHazard Control Room</h1>
+                <p class="text-sm text-slate-400">Municipal Verification & Dispatch Terminal</p>
+            </div>
+            <a href="/" class="text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg border border-slate-700 transition">
+                ← Citizen View
+            </a>
+        </header>
+
+        <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-xl shadow-xl">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-slate-800 text-slate-300 uppercase text-xs tracking-wider border-b border-slate-700">
+                        <th class="p-3.5">ID</th>
+                        <th class="p-3.5">Proof Photo</th>
+                        <th class="p-3.5">Classification</th>
+                        <th class="p-3.5">Location & Address</th>
+                        <th class="p-3.5">Reported At</th>
+                        <th class="p-3.5">Status</th>
+                        <th class="p-3.5 text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="tickets-body" class="divide-y divide-slate-800 text-slate-300">
+                    <tr>
+                        <td colspan="7" class="p-4 text-center text-slate-500">Loading incident tickets...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function fetchTickets() {
+            const res = await fetch('/api/reports');
+            const data = await res.json();
+            const tbody = document.getElementById('tickets-body');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">No hazard tickets submitted yet.</td></tr>';
+                return;
+            }
+
+            data.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-800/40 transition";
+                tr.innerHTML = `
+                    <td class="p-3.5 font-mono text-xs text-slate-400">#${item.id}</td>
+                    <td class="p-3.5">
+                        <a href="${item.image_path}" target="_blank">
+                            <img src="${item.image_path}" class="w-20 h-14 object-cover rounded border border-slate-700 shadow-sm hover:scale-105 transition" />
+                        </a>
+                    </td>
+                    <td class="p-3.5 font-semibold text-slate-200">${item.category}</td>
+                    <td class="p-3.5 max-w-xs truncate text-xs text-slate-300" title="${item.address}">
+                        <div>📍 ${item.latitude}, ${item.longitude}</div>
+                        <div class="text-slate-400 truncate">${item.address}</div>
+                    </td>
+                    <td class="p-3.5 text-xs text-slate-400">${item.created_at}</td>
+                    <td class="p-3.5">
+                        <span class="px-2.5 py-1 text-xs font-semibold rounded-full ${
+                            item.status === 'Resolved' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' :
+                            item.status === 'Verified' ? 'bg-blue-950 text-blue-400 border border-blue-800' :
+                            'bg-amber-950 text-amber-400 border border-amber-800'
+                        }">
+                            ${item.status}
+                        </span>
+                    </td>
+                    <td class="p-3.5 text-center space-x-2">
+                        ${item.status !== 'Verified' && item.status !== 'Resolved' ? 
+                            `<button onclick="updateTicketStatus(${item.id}, 'Verified')" class="bg-blue-600 hover:bg-blue-500 text-xs px-2.5 py-1.5 rounded text-white font-medium">Verify</button>` : ''}
+                        ${item.status !== 'Resolved' ? 
+                            `<button onclick="updateTicketStatus(${item.id}, 'Resolved')" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-2.5 py-1.5 rounded text-white font-medium">Resolve</button>` : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function updateTicketStatus(id, newStatus) {
+            await fetch(`/api/reports/${id}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+            fetchTickets();
+        }
+
+        fetchTickets();
+    </script>
+</body>
+</html>

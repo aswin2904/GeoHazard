@@ -1,0 +1,98 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GeoHazard - Citizen Reporting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="max-w-md mx-auto min-h-screen px-4 pt-4">
+
+    <header class="flex justify-between items-center mb-4 pb-2 border-b border-slate-800">
+        <div>
+            <h1 class="text-xl font-black tracking-tight text-red-500">GeoHazard</h1>
+            <p class="text-[11px] text-slate-400">Crowdsourced Incident Telemetry</p>
+        </div>
+        <a href="/admin" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 transition">
+            Admin Portal →
+        </a>
+    </header>
+
+    <!-- TAB 1: INCIDENT REPORTING -->
+    <section id="report-section" class="space-y-4">
+        <div class="video-wrapper">
+            <video id="camera-stream" autoplay playsinline></video>
+            <div class="hud-box">
+                <p id="hud-coords" class="text-amber-400 font-bold truncate">📍 Acquiring GPS coordinates...</p>
+                <p id="hud-address" class="text-slate-300 truncate mt-0.5">Detecting street location...</p>
+            </div>
+        </div>
+
+        <div class="flex gap-3">
+            <button id="snap-btn" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition active:scale-95">
+                📸 Capture Stamped Proof
+            </button>
+            <button id="retake-btn" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 px-6 rounded-xl border border-slate-700 transition">
+                🔄 Retake
+            </button>
+        </div>
+
+        <canvas id="capture-canvas" class="hidden"></canvas>
+
+        <div id="preview-box" class="hidden bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-3">
+            <div class="space-y-1">
+                <span class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Verified Watermark Preview</span>
+                <img id="stamped-photo" class="w-full rounded-lg border border-emerald-500/40" alt="Stamped Incident" />
+            </div>
+
+            <div>
+                <label for="category" class="block text-xs font-semibold text-slate-400 mb-1">Hazard Classification</label>
+                <select id="category" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-red-500">
+                    <option value="Severe Waterlogging">🌊 Severe Waterlogging</option>
+                    <option value="Road Blocked / Fallen Tree">🚧 Road Blocked / Fallen Tree</option>
+                    <option value="Dangerous Pothole">🕳️ Dangerous Pothole / Crater</option>
+                    <option value="Landslide / Mudflow">⛰️ Landslide / Mudflow</option>
+                    <option value="Bridge / Structural Damage">⚠️ Structural / Bridge Defect</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="description" class="block text-xs font-semibold text-slate-400 mb-1">Description / Landmarks</label>
+                <textarea id="description" rows="2" placeholder="e.g. Near bus terminus, 2 feet deep water..." 
+                    class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-red-500"></textarea>
+            </div>
+
+            <button id="submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg active:scale-95">
+                🚀 Submit Incident Ticket
+            </button>
+        </div>
+    </section>
+
+    <!-- TAB 2: LIVE MAP -->
+    <section id="map-section" class="hidden space-y-3">
+        <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Live Hazard Radar</span>
+            <button onclick="loadHazardPins()" class="text-xs text-blue-400 hover:underline">↻ Refresh</button>
+        </div>
+        <div id="map"></div>
+    </section>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-slate-950 border-t border-slate-800 flex justify-around py-3.5 max-w-md mx-auto z-50">
+        <button id="tab-report" onclick="switchTab('report')" class="text-xs font-bold text-red-500 flex flex-col items-center gap-1">
+            <span>📸</span>
+            <span>Report Hazard</span>
+        </button>
+        <button id="tab-map" onclick="switchTab('map')" class="text-xs font-bold text-slate-400 hover:text-blue-400 flex flex-col items-center gap-1">
+            <span>🗺️</span>
+            <span>Live Radar</span>
+        </button>
+    </nav>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/camera.js"></script>
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
