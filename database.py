@@ -7,6 +7,8 @@ from werkzeug.security import generate_password_hash
 
 load_dotenv()
 
+DB_NAME = os.environ.get("TURSO_DATABASE_URL", "hazards.db")
+
 
 class DictRow:
     def __init__(self, columns, values):
