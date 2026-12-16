@@ -11,6 +11,7 @@ from flask import (
     render_template,
     request,
     send_file,
+    send_from_directory,
     session,
     url_for,
 )
@@ -26,7 +27,7 @@ app.secret_key = os.environ.get("SECRET_KEY", "geohazard_local_development_only"
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 CORS(app)
 
-UPLOAD_FOLDER = os.path.join('static', 'uploads')
+UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", os.path.join('static', 'uploads'))
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 init_db()
@@ -208,6 +209,11 @@ def admin():
 
 
 # --- REST APIS (REPORTS) ---
+@app.route('/uploads/<path:filename>')
+def uploaded_file(filename):
+    return send_from_directory(UPLOAD_FOLDER, filename)
+
+
 @app.route('/api/reports', methods=['GET'])
 @login_required
 def get_reports():
@@ -234,7 +240,7 @@ def create_report():
         with open(filepath, "wb") as fh:
             fh.write(base64.b64decode(image_data))
 
-        db_image_path = f"/static/uploads/{filename}"
+        db_image_path = f"/uploads/{filename}"
         reported_by = session.get('username', 'anonymous')
 
         conn = get_db_connection()

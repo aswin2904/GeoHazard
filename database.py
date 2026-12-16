@@ -1,7 +1,8 @@
+import os
 import sqlite3
 from werkzeug.security import generate_password_hash
 
-DB_NAME = "hazards.db"
+DB_NAME = os.environ.get("DB_NAME", "hazards.db")
 
 
 def get_db_connection():

@@ -21,13 +21,23 @@ Generate a secret, for example:
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Deploy using either `Dockerfile` or `Procfile`. For Docker, mount `/app` to a
-persistent volume so both `hazards.db` and `static/uploads` survive restarts.
+Deploy using either `Dockerfile` or `Procfile`. For Docker, set `DB_NAME` and
+`UPLOAD_FOLDER` to locations on a persistent mounted volume so both the
+database and uploaded photos survive restarts.
 The public site must use **HTTPS**: Android camera and GPS permissions require
 a secure origin.
 
 After the first deployment, sign in as `admin` with `admin123`, create a new
 admin account, and remove or change the seeded account immediately.
+
+### Fast path: Render
+
+The repository includes `render.yaml`. Push this project to GitHub, then in
+Render select **New > Blueprint**, choose that repository, and apply the
+blueprint. Render generates `SECRET_KEY`, creates the persistent disk, and
+shows the live `https://...onrender.com` address when deployment finishes.
+Persistent disks require a paid Render web service; this app cannot safely run
+on an ephemeral free host because it stores a SQLite database and photos.
 
 ## 2. Create the Android project
 

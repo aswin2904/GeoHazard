@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: geohazard
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 2 --threads 4 --bind 0.0.0.0:$PORT wsgi:app
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DB_NAME
+        value: /opt/render/project/src/data/hazards.db
+      - key: UPLOAD_FOLDER
+        value: /opt/render/project/src/data/uploads
+    disk:
+      name: geohazard-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
