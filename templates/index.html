@@ -1,119 +1,226 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>GeoHazard - Incident Telemetry</title>
+    <title>GeoHazard — National Citizen Telemetry</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body class="max-w-md mx-auto min-h-screen px-4 pt-4">
+<body class="min-h-screen flex flex-col">
+
+    <!-- Government of India Utility Strip -->
+    <div class="govt-utility-bar">
+        <div class="max-w-3xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                </svg>
+                <span class="font-medium text-[11px] tracking-tight" data-i18n="govt_banner">Government of India • National GeoHazard Telemetry Portal</span>
+            </div>
+            <select class="lang-select bg-white/10 text-white border border-white/20 rounded-md px-2 py-0.5 text-[11px] focus:outline-none cursor-pointer"></select>
+        </div>
+        <div class="tricolour-rule"></div>
+    </div>
 
     <!-- Toast Notification Banner -->
-    <div id="toast" class="toast-hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-2xl border text-xs font-semibold flex items-center gap-2 max-w-xs transition-all duration-300">
+    <div id="toast" class="toast-hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 max-w-xs transition-all duration-300">
         <span id="toast-icon"></span>
         <span id="toast-message"></span>
     </div>
 
-    <!-- Header -->
-    <header class="flex justify-between items-center mb-4 pb-2 border-b border-slate-800/80">
-        <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
-            <div>
-                <h1 class="text-lg font-black tracking-wider text-slate-100 flex items-center gap-1.5">
-                    GEO<span class="text-red-500">HAZARD</span>
-                </h1>
-                <p class="text-[10px] text-slate-400 font-medium">Real-time Citizen Ground Telemetry</p>
+    <!-- Frosted Apple Navigation Header -->
+    <header class="apple-nav sticky top-0 z-40">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-5.686-7-11a7 7 0 1114 0c0 5.314-7 11-7 11z"/>
+                        <circle cx="12" cy="10" r="2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-sm font-semibold text-[#1D1D1F] leading-tight" data-i18n="portal_title">GeoHazard</h1>
+                    <p class="text-[11px] text-[#6E6E73]">@{{ username }}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="/admin/login?switch=1"
+                    class="btn-tactile text-xs font-medium text-[#1D1D1F] bg-black/5 hover:bg-black/10 px-3 py-1.5 rounded-lg"
+                    data-i18n="admin_portal">
+                    Authority Portal
+                </a>
+                <a href="/user/logout"
+                    class="btn-tactile text-xs font-medium text-[#0071E3] hover:bg-[#0071E3]/10 px-3 py-1.5 rounded-lg"
+                    data-i18n="logout_btn">
+                    Sign Out
+                </a>
             </div>
         </div>
-        <!-- Authority Access Icon -->
-        <a href="/admin" title="Admin Portal" class="text-slate-500 hover:text-red-400 p-2 rounded-lg transition hover:bg-slate-900 border border-transparent hover:border-slate-800">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-        </a>
     </header>
 
-    <!-- TAB 1: INCIDENT CAMERA & SUBMISSION -->
-    <section id="report-section" class="space-y-4">
-        <div class="video-wrapper">
-            <video id="camera-stream" autoplay playsinline></video>
-            <div class="hud-box">
-                <div class="flex items-center gap-1.5 text-amber-400 font-bold tracking-tight">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
-                    <p id="hud-coords" class="truncate">Acquiring High-Precision GPS...</p>
+    <!-- Main Container -->
+    <main class="flex-1 max-w-xl w-full mx-auto px-4 py-5 space-y-5">
+
+        <!-- Apple Segmented Tab Switcher -->
+        <div class="segmented-control grid grid-cols-2 gap-1 reveal">
+            <button id="tab-report" onclick="switchTab('report')"
+                class="segmented-btn active py-2 text-xs font-semibold flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                    <circle cx="12" cy="13" r="3"/>
+                </svg>
+                <span data-i18n="tab_report">Report Incident</span>
+            </button>
+            <button id="tab-map" onclick="switchTab('map')"
+                class="segmented-btn py-2 text-xs font-semibold text-[#6E6E73] flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                </svg>
+                <span data-i18n="tab_map">Hazard Map</span>
+            </button>
+        </div>
+
+        <!-- TAB 1: INCIDENT CAMERA & SUBMISSION -->
+        <section id="report-section" class="space-y-4 reveal">
+            <div class="apple-card p-3 space-y-3">
+                <div class="video-wrapper">
+                    <video id="camera-stream" autoplay playsinline muted></video>
+                    <div id="camera-fallback-overlay" class="hidden absolute inset-0 bg-[#0B1F3A]/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-5 gap-3 z-10">
+                        <svg class="w-9 h-9 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"/>
+                        </svg>
+                        <p id="camera-error-msg" class="text-xs text-white/90 max-w-xs leading-relaxed">
+                            Camera unavailable. Open on <b>http://127.0.0.1:5000</b> or upload a photo below.
+                        </p>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="initCamera()" class="btn-tactile text-xs font-semibold bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg border border-white/20">
+                                Retry Camera
+                            </button>
+                            <button type="button" onclick="document.getElementById('photo-upload-input').click()" class="btn-tactile text-xs font-semibold bg-[#0071E3] hover:bg-[#0077ED] text-white px-3 py-1.5 rounded-lg">
+                                Upload Photo
+                            </button>
+                        </div>
+                    </div>
+                    <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-[11px] font-medium text-[#1D1D1F] flex items-center gap-1.5 shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-[#138808]"></span>
+                        <span data-i18n="live_telemetry">Live GPS Telemetry</span>
+                    </div>
+                    <div class="hud-box">
+                        <p id="hud-coords" class="font-mono text-[11px] text-amber-300 font-medium truncate">Acquiring High-Precision GPS...</p>
+                        <p id="hud-address" class="text-white/90 truncate mt-0.5 text-[11px]">Resolving physical landmark...</p>
+                    </div>
                 </div>
-                <p id="hud-address" class="text-slate-300 truncate mt-1 text-[10px]">Resolving physical landmark...</p>
-            </div>
-        </div>
 
-        <div class="flex gap-2.5">
-            <button id="snap-btn" class="flex-1 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-red-600/20 active:scale-[0.98] transition flex items-center justify-center gap-2 text-sm">
-                <span>📸</span> Capture Live Watermark
-            </button>
-            <button id="retake-btn" class="hidden bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold py-3 px-5 rounded-xl border border-slate-800 transition active:scale-95 text-xs">
-                🔄 Retake
-            </button>
-        </div>
+                <input type="file" id="photo-upload-input" accept="image/*" capture="environment" class="hidden">
 
-        <canvas id="capture-canvas" class="hidden"></canvas>
-
-        <div id="preview-box" class="hidden bg-slate-900/95 border border-slate-800 p-4 rounded-2xl space-y-3.5 backdrop-blur-md shadow-2xl">
-            <div>
-                <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-1 mb-1.5">
-                    <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full"></span> Watermark Embedded Proof
-                </span>
-                <img id="stamped-photo" class="w-full rounded-xl border border-emerald-500/30 shadow-md" alt="Stamped Incident" />
+                <div class="flex gap-2.5">
+                    <button id="snap-btn" class="flex-1 btn-tactile bg-[#0071E3] hover:bg-[#0077ED] text-white font-semibold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                        </svg>
+                        <span data-i18n="capture_btn">Capture Watermarked Photo</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('photo-upload-input').click()" title="Upload Photo from Device"
+                        class="btn-tactile bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] border border-black/10 font-semibold py-2.5 px-3.5 rounded-xl text-xs">
+                        Upload
+                    </button>
+                    <button id="retake-btn" class="hidden btn-tactile bg-[#E8E8ED] hover:bg-[#DCDCE2] text-[#1D1D1F] font-semibold py-2.5 px-4 rounded-xl text-xs" data-i18n="retake_btn">
+                        Retake Photo
+                    </button>
+                </div>
             </div>
 
-            <div>
-                <label for="category" class="block text-[11px] font-semibold text-slate-400 mb-1">Hazard Category</label>
-                <select id="category" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-red-500">
-                    <option value="Severe Waterlogging">🌊 Severe Waterlogging</option>
-                    <option value="Road Blocked / Fallen Tree">🚧 Road Blocked / Fallen Tree</option>
-                    <option value="Dangerous Pothole">🕳️ Dangerous Pothole / Crater</option>
-                    <option value="Landslide / Mudflow">⛰️ Landslide / Mudflow</option>
-                    <option value="Bridge / Structural Damage">⚠️ Structural / Bridge Defect</option>
-                </select>
+            <canvas id="capture-canvas" class="hidden"></canvas>
+
+            <div id="preview-box" class="hidden apple-card p-5 space-y-4 reveal">
+                <div>
+                    <span class="text-[11px] font-semibold text-[#138808] uppercase tracking-wider flex items-center gap-1.5 mb-2">
+                        <span class="w-2 h-2 bg-[#138808] rounded-full"></span>
+                        <span data-i18n="proof_label">Verified Watermark Proof</span>
+                    </span>
+                    <img id="stamped-photo" class="w-full rounded-xl border border-black/10" alt="Stamped Incident" />
+                </div>
+
+                <div>
+                    <label for="category" class="block text-xs font-medium text-[#1D1D1F] mb-1.5" data-i18n="category_label">Hazard Classification</label>
+                    <select id="category" onchange="toggleOtherCategory()" class="apple-input w-full px-3.5 py-2.5 text-sm">
+                        <option value="Severe Waterlogging" data-i18n="cat_waterlogging">Severe Waterlogging</option>
+                        <option value="Road Blocked / Fallen Tree" data-i18n="cat_road_blocked">Road Blocked / Fallen Tree</option>
+                        <option value="Dangerous Pothole" data-i18n="cat_pothole">Dangerous Pothole / Crater</option>
+                        <option value="Landslide / Mudflow" data-i18n="cat_landslide">Landslide / Mudflow</option>
+                        <option value="Bridge / Structural Damage" data-i18n="cat_structural">Structural / Bridge Defect</option>
+                        <option value="Others" data-i18n="cat_others">Others (Specify)</option>
+                    </select>
+                </div>
+
+                <div id="other-category-wrap" class="hidden reveal">
+                    <label for="other-category-input" class="block text-xs font-medium text-[#1D1D1F] mb-1.5" data-i18n="other_category_label">Specify Hazard Type</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="other-category-input" data-i18n-placeholder="other_category_placeholder"
+                            placeholder="e.g., Broken electric pole, gas leak..."
+                            class="apple-input flex-1 px-3.5 py-2.5 text-sm">
+                        <button type="button" onclick="startMultilingualVoice('other-category-input', this)"
+                            title="Voice Input in selected language"
+                            class="btn-tactile px-3 rounded-xl border border-black/10 bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="description" class="block text-xs font-medium text-[#1D1D1F]" data-i18n="remarks_label">Field Remarks</label>
+                        <div class="flex items-center gap-1.5">
+                            <span id="input-locale-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#F5F5F7] text-[#6E6E73] border border-black/8">en-IN</span>
+                            <button type="button" onclick="startMultilingualVoice('description', this)"
+                                class="btn-tactile inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#0071E3]/10 text-[#0071E3] hover:bg-[#0071E3]/20">
+                                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+                                </svg>
+                                <span data-i18n="voice_input">Voice Input</span>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="description" rows="2" data-i18n-placeholder="remarks_placeholder"
+                        placeholder="Describe severity, traffic impact, or landmarks..."
+                        class="apple-input w-full px-3.5 py-2.5 text-sm"></textarea>
+                    <!-- Multilingual Quick-Insert Chips -->
+                    <div id="multilingual-chips" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+
+                <button id="submit-btn" class="btn-tactile w-full bg-[#138808] hover:bg-[#117607] text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm" data-i18n="submit_btn">
+                    Submit Official Ticket
+                </button>
             </div>
+        </section>
 
-            <div>
-                <label for="description" class="block text-[11px] font-semibold text-slate-400 mb-1">Critical Remarks</label>
-                <textarea id="description" rows="2" placeholder="e.g., Water is knee-deep, two-wheelers slipping..." 
-                    class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-red-500 placeholder-slate-600"></textarea>
+        <!-- TAB 2: LIVE RADAR MAP -->
+        <section id="map-section" class="hidden space-y-3 reveal">
+            <div class="apple-card p-3 space-y-3">
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-xs font-semibold text-[#1D1D1F]" data-i18n="map_heading">Active Hazard Registry</span>
+                    <button onclick="loadHazardPins()" class="btn-tactile text-xs text-[#0071E3] hover:underline font-medium" data-i18n="refresh_btn">
+                        Refresh
+                    </button>
+                </div>
+                <div id="map"></div>
             </div>
+        </section>
 
-            <button id="submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-emerald-600/20 active:scale-[0.98] text-xs">
-                🚀 Upload Incident Ticket
-            </button>
-        </div>
-    </section>
-
-    <!-- TAB 2: LIVE RADAR MAP -->
-    <section id="map-section" class="hidden space-y-3">
-        <div class="flex justify-between items-center px-1">
-            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Active Danger Zone Radar
-            </span>
-            <button onclick="loadHazardPins()" class="text-xs text-blue-400 hover:text-blue-300 font-medium">↻ Refresh</button>
-        </div>
-        <div id="map"></div>
-    </section>
-
-    <!-- Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 left-0 right-0 bg-slate-950/90 backdrop-blur-md border-t border-slate-800/80 flex justify-around py-3 max-w-md mx-auto z-50">
-        <button id="tab-report" onclick="switchTab('report')" class="text-xs font-bold text-red-500 flex flex-col items-center gap-1 transition">
-            <span class="text-base">📸</span>
-            <span class="text-[10px]">Report</span>
-        </button>
-        <button id="tab-map" onclick="switchTab('map')" class="text-xs font-bold text-slate-400 hover:text-blue-400 flex flex-col items-center gap-1 transition">
-            <span class="text-base">🗺️</span>
-            <span class="text-[10px]">Radar Map</span>
-        </button>
-    </nav>
+    </main>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/i18n.js"></script>
     <script src="/static/js/camera.js"></script>
     <script src="/static/js/main.js"></script>
 </body>

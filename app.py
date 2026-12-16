@@ -44,7 +44,7 @@ def login_required(f):
 def admin_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
-        if not session.get('user_id') or session.get('role') != 'admin':
+        if not session.get('user_id') or session.get('role') != 'admin' or not session.get('admin_verified'):
             if request.path.startswith('/api/'):
                 return jsonify({"success": False, "error": "Administrator access required"}), 403
             return redirect(url_for('admin_login'))
@@ -99,6 +99,7 @@ def user_login():
             session['full_name'] = user['full_name']
             session['role'] = user['role']
             session['is_admin'] = (user['role'] == 'admin')
+            session['admin_verified'] = False
             return redirect(url_for('index'))
         else:
             error = "Invalid citizen username or password."
@@ -146,7 +147,10 @@ def user_register():
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
-    if session.get('user_id') and session.get('role') == 'admin':
+    if request.args.get('switch') == '1':
+        session.pop('admin_verified', None)
+
+    if session.get('user_id') and session.get('role') == 'admin' and session.get('admin_verified'):
         return redirect(url_for('admin'))
 
     error = None
@@ -166,6 +170,7 @@ def admin_login():
             session['full_name'] = user['full_name']
             session['role'] = 'admin'
             session['is_admin'] = True
+            session['admin_verified'] = True
             return redirect(url_for('admin'))
         else:
             error = "Invalid administrator credentials or insufficient privileges."
@@ -204,7 +209,12 @@ def admin():
 @login_required
 def get_reports():
     conn = get_db_connection()
-    rows = conn.execute('SELECT * FROM reports ORDER BY created_at DESC').fetchall()
+    rows = conn.execute('''
+        SELECT r.*, u.full_name AS reporter_full_name
+        FROM reports r
+        LEFT JOIN users u ON r.reported_by = u.username
+        ORDER BY r.created_at DESC
+    ''').fetchall()
     conn.close()
     return jsonify([dict(row) for row in rows])
 

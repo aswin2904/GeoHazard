@@ -1,93 +1,363 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GeoHazard - Authority Verification Dashboard</title>
+    <title>GeoHazard — Authority Control Room</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+<body class="min-h-screen flex flex-col">
 
-    <div class="max-w-6xl mx-auto space-y-6">
-        <header class="flex justify-between items-center border-b border-slate-800 pb-4">
-            <div>
-                <h1 class="text-2xl font-bold text-red-500">GeoHazard Control Room</h1>
-                <p class="text-sm text-slate-400">Municipal Verification & Dispatch Terminal</p>
+    <!-- Government of India Utility Strip -->
+    <div class="govt-utility-bar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                </svg>
+                <span class="font-medium tracking-tight" data-i18n="govt_banner">Government of India • National GeoHazard Telemetry Portal</span>
             </div>
             <div class="flex items-center gap-3">
-                <a href="/" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-2 rounded-xl border border-slate-700 transition">
-                    ← Citizen View
-                </a>
-                <a href="/logout" class="text-xs bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white px-3.5 py-2 rounded-xl border border-red-500/30 transition">
-                    Logout 🔒
-                </a>
+                <select class="lang-select bg-white/10 text-white border border-white/20 rounded-md px-2 py-1 text-xs focus:outline-none cursor-pointer"></select>
             </div>
-        </header>
-
-        <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-xl shadow-xl">
-            <table class="w-full text-left border-collapse text-sm">
-                <thead>
-                    <tr class="bg-slate-800 text-slate-300 uppercase text-xs tracking-wider border-b border-slate-700">
-                        <th class="p-3.5">ID</th>
-                        <th class="p-3.5">Proof Photo</th>
-                        <th class="p-3.5">Classification</th>
-                        <th class="p-3.5">Location & Address</th>
-                        <th class="p-3.5">Reported At</th>
-                        <th class="p-3.5">Status</th>
-                        <th class="p-3.5 text-center">Action</th>
-                    </tr>
-                </thead>
-                <tbody id="tickets-body" class="divide-y divide-slate-800 text-slate-300">
-                    <tr>
-                        <td colspan="7" class="p-4 text-center text-slate-500">Loading incident tickets...</td>
-                    </tr>
-                </tbody>
-            </table>
         </div>
+        <div class="tricolour-rule"></div>
     </div>
 
+    <!-- Toast -->
+    <div id="admin-toast" class="toast-hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all duration-300">
+        <span id="admin-toast-icon"></span>
+        <span id="admin-toast-msg"></span>
+    </div>
+
+    <!-- Frosted Apple Navigation -->
+    <header class="apple-nav sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.418-3.134 8.418-7 9-3.866-.582-7-4.582-7-9V7l7-4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-semibold text-[#1D1D1F] leading-tight" data-i18n="admin_heading">Authority Verification</h1>
+                    <p class="text-xs text-[#6E6E73]">@{{ username }} • <span data-i18n="admin_subheading">Disaster Response &amp; Database Management Terminal</span></p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <a href="/" class="btn-tactile text-xs font-medium bg-black/5 hover:bg-black/10 text-[#1D1D1F] px-3.5 py-2 rounded-xl" data-i18n="citizen_portal">
+                    Citizen Portal
+                </a>
+                <a href="/admin/logout" class="btn-tactile text-xs font-medium bg-[#0B1F3A] hover:bg-[#132F54] text-white px-3.5 py-2 rounded-xl" data-i18n="logout_btn">
+                    Sign Out
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- KPI Stats Row -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 reveal">
+            <div class="apple-card p-5">
+                <p class="text-xs font-medium text-[#6E6E73]" data-i18n="stat_total">Total Reports</p>
+                <p id="stat-total" class="text-3xl font-semibold text-[#1D1D1F] mt-1 font-mono tracking-tight">0</p>
+            </div>
+            <div class="apple-card p-5">
+                <p class="text-xs font-medium text-amber-700" data-i18n="stat_pending">Pending Review</p>
+                <p id="stat-pending" class="text-3xl font-semibold text-amber-600 mt-1 font-mono tracking-tight">0</p>
+            </div>
+            <div class="apple-card p-5">
+                <p class="text-xs font-medium text-[#0071E3]" data-i18n="stat_verified">Verified</p>
+                <p id="stat-verified" class="text-3xl font-semibold text-[#0071E3] mt-1 font-mono tracking-tight">0</p>
+            </div>
+            <div class="apple-card p-5">
+                <p class="text-xs font-medium text-[#138808]" data-i18n="stat_resolved">Resolved</p>
+                <p id="stat-resolved" class="text-3xl font-semibold text-[#138808] mt-1 font-mono tracking-tight">0</p>
+            </div>
+        </section>
+
+        <!-- Segmented Tab Navigation -->
+        <div class="segmented-control inline-flex flex-wrap gap-1 reveal reveal-delay-1">
+            <button id="nav-tickets" onclick="switchAdminTab('tickets')"
+                class="segmented-btn active px-4 py-2 text-xs font-semibold" data-i18n="nav_tickets">
+                Incident Tickets
+            </button>
+            <button id="nav-users" onclick="switchAdminTab('users')"
+                class="segmented-btn px-4 py-2 text-xs font-semibold text-[#6E6E73]" data-i18n="nav_users">
+                Users &amp; Roles
+            </button>
+            <button id="nav-database" onclick="switchAdminTab('database')"
+                class="segmented-btn px-4 py-2 text-xs font-semibold text-[#6E6E73]" data-i18n="nav_database">
+                Database Explorer
+            </button>
+        </div>
+
+        <!-- TAB 1: INCIDENT TICKETS -->
+        <section id="panel-tickets" class="space-y-4 reveal">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+                <select id="filter-status" onchange="fetchTickets()" class="apple-input px-3 py-2 text-xs font-medium">
+                    <option value="ALL" data-i18n="filter_all">All Statuses</option>
+                    <option value="Pending" data-i18n="filter_pending">Pending</option>
+                    <option value="Verified" data-i18n="filter_verified">Verified</option>
+                    <option value="Resolved" data-i18n="filter_resolved">Resolved</option>
+                </select>
+                <button onclick="fetchTickets()" class="btn-tactile text-xs font-medium bg-white border border-black/10 hover:bg-black/5 text-[#1D1D1F] px-3.5 py-2 rounded-xl" data-i18n="refresh_btn">
+                    Refresh
+                </button>
+            </div>
+
+            <div class="apple-card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-[#F5F5F7] text-[#6E6E73] text-[11px] font-semibold uppercase tracking-wider border-b border-black/8">
+                                <th class="p-3.5" data-i18n="col_id">Ticket ID</th>
+                                <th class="p-3.5" data-i18n="col_proof">Evidence</th>
+                                <th class="p-3.5" data-i18n="col_category">Classification</th>
+                                <th class="p-3.5" data-i18n="col_reporter">Reported By</th>
+                                <th class="p-3.5" data-i18n="col_location">Coordinates &amp; Address</th>
+                                <th class="p-3.5" data-i18n="col_time">Timestamp</th>
+                                <th class="p-3.5" data-i18n="col_status">Status</th>
+                                <th class="p-3.5 text-center" data-i18n="col_action">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tickets-body" class="divide-y divide-black/6 text-[#1D1D1F]">
+                            <tr>
+                                <td colspan="8" class="p-6 text-center text-[#6E6E73] text-xs">Loading incident tickets...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: USERS & ROLES -->
+        <section id="panel-users" class="hidden space-y-4 reveal">
+            <div class="apple-card p-5 space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h2 class="text-sm font-semibold text-[#1D1D1F]">Registered Citizens &amp; Administrators</h2>
+                        <p class="text-xs text-[#6E6E73]">Manage portal accounts and administrative privileges</p>
+                    </div>
+                    <button onclick="fetchUsers()" class="btn-tactile text-xs font-medium bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] px-3 py-2 rounded-xl" data-i18n="refresh_btn">
+                        Refresh
+                    </button>
+                </div>
+
+                <form id="create-user-form" onsubmit="createUserAccount(event)" class="grid grid-cols-1 md:grid-cols-5 gap-2.5 bg-[#F5F5F7] p-3.5 rounded-xl border border-black/6">
+                    <input type="text" id="new-fullname" required placeholder="Full Name" class="apple-input px-3 py-2 text-xs">
+                    <input type="text" id="new-username" required placeholder="Username" class="apple-input px-3 py-2 text-xs">
+                    <input type="password" id="new-password" required minlength="4" placeholder="Password (min 4)" class="apple-input px-3 py-2 text-xs">
+                    <select id="new-role" class="apple-input px-3 py-2 text-xs">
+                        <option value="user">Citizen (user)</option>
+                        <option value="admin">Authority (admin)</option>
+                    </select>
+                    <button type="submit" class="btn-tactile bg-[#0071E3] hover:bg-[#0077ED] text-white font-semibold text-xs rounded-xl py-2 px-4">
+                        Add Account
+                    </button>
+                </form>
+
+                <div class="overflow-x-auto rounded-xl border border-black/8">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-[#F5F5F7] text-[#6E6E73] uppercase text-[11px] font-semibold tracking-wider border-b border-black/8">
+                                <th class="p-3">ID</th>
+                                <th class="p-3">Username</th>
+                                <th class="p-3">Full Name</th>
+                                <th class="p-3">Role</th>
+                                <th class="p-3">Created</th>
+                                <th class="p-3 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-body" class="divide-y divide-black/6 text-[#1D1D1F]"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: DATABASE EXPLORER -->
+        <section id="panel-database" class="hidden space-y-5 reveal">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Sidebar: Tables -->
+                <div class="lg:col-span-4 apple-card p-4 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-semibold text-[#1D1D1F] font-mono">hazards.db</h2>
+                            <p class="text-[11px] text-[#6E6E73]">SQLite Schema &amp; Tables</p>
+                        </div>
+                        <a href="/api/admin/db/export" class="btn-tactile text-[11px] bg-[#138808]/10 hover:bg-[#138808] text-[#138808] hover:text-white px-2.5 py-1.5 rounded-lg font-semibold transition" data-i18n="db_backup">
+                            Download Backup (.db)
+                        </a>
+                    </div>
+
+                    <div id="db-tables-list" class="space-y-2">
+                        <p class="text-xs text-[#6E6E73]">Loading schema...</p>
+                    </div>
+                </div>
+
+                <!-- Main Area: SQL Console + Table Inspector -->
+                <div class="lg:col-span-8 space-y-5">
+                    <div class="apple-card p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-semibold text-[#1D1D1F]" data-i18n="sql_console">SQL Query Console</h3>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="setSqlPreset('SELECT * FROM reports ORDER BY id DESC LIMIT 25;')" class="text-[11px] font-mono bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] px-2 py-1 rounded-md border border-black/8">SELECT reports</button>
+                                <button onclick="setSqlPreset('SELECT id, username, full_name, role, created_at FROM users;')" class="text-[11px] font-mono bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] px-2 py-1 rounded-md border border-black/8">SELECT users</button>
+                                <button onclick="setSqlPreset('SELECT status, COUNT(*) AS count FROM reports GROUP BY status;')" class="text-[11px] font-mono bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] px-2 py-1 rounded-md border border-black/8">Status Summary</button>
+                            </div>
+                        </div>
+
+                        <textarea id="sql-editor" rows="3" spellcheck="false"
+                            class="apple-input w-full p-3 font-mono text-xs text-[#0B1F3A] bg-[#FAFAFC]">SELECT * FROM reports ORDER BY id DESC;</textarea>
+
+                        <div class="flex items-center justify-between">
+                            <span id="sql-meta" class="text-[11px] font-mono text-[#6E6E73]">Ready</span>
+                            <button onclick="runSqlQuery()" class="btn-tactile bg-[#0B1F3A] hover:bg-[#132F54] text-white font-semibold text-xs px-4 py-2 rounded-xl" data-i18n="sql_execute">
+                                Run Query
+                            </button>
+                        </div>
+
+                        <div id="sql-results-wrap" class="hidden overflow-x-auto max-h-72 rounded-xl border border-black/8">
+                            <table class="w-full text-left border-collapse text-xs font-mono">
+                                <thead id="sql-results-head" class="bg-[#F5F5F7] text-[#1D1D1F] sticky top-0"></thead>
+                                <tbody id="sql-results-body" class="divide-y divide-black/6 text-[#1D1D1F]"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="apple-card p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-semibold text-[#1D1D1F]">
+                                <span data-i18n="table_browser">Table Inspector</span>: <span id="active-table-name" class="text-[#0071E3] font-mono">—</span>
+                            </h3>
+                            <button onclick="loadDbTables()" class="btn-tactile text-xs bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] px-3 py-1.5 rounded-xl font-medium" data-i18n="refresh_btn">
+                                Refresh
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto max-h-80 rounded-xl border border-black/8">
+                            <table class="w-full text-left border-collapse text-xs font-mono">
+                                <thead id="browser-head" class="bg-[#F5F5F7] text-[#1D1D1F] sticky top-0"></thead>
+                                <tbody id="browser-body" class="divide-y divide-black/6 text-[#1D1D1F]"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/i18n.js"></script>
     <script>
+        let currentDbTable = 'reports';
+
+        function showAdminToast(msg, isError = false) {
+            const t = document.getElementById('admin-toast');
+            document.getElementById('admin-toast-icon').innerText = isError ? '!' : '✓';
+            document.getElementById('admin-toast-msg').innerText = msg;
+            t.className = `fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all duration-300 ${
+                isError ? 'toast-error' : 'toast-success'
+            }`;
+            setTimeout(() => t.classList.add('toast-hidden'), 3200);
+        }
+
+        function animateCount(el, target) {
+            const start = parseInt(el.innerText) || 0;
+            if (start === target) return;
+            const duration = 350;
+            const startTime = performance.now();
+            function tick(now) {
+                const p = Math.min((now - startTime) / duration, 1);
+                el.innerText = Math.round(start + (target - start) * p);
+                if (p < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        }
+
+        function switchAdminTab(tab) {
+            const panels = {
+                tickets: document.getElementById('panel-tickets'),
+                users: document.getElementById('panel-users'),
+                database: document.getElementById('panel-database')
+            };
+            const navs = {
+                tickets: document.getElementById('nav-tickets'),
+                users: document.getElementById('nav-users'),
+                database: document.getElementById('nav-database')
+            };
+
+            Object.keys(panels).forEach(k => {
+                if (k === tab) {
+                    panels[k].classList.remove('hidden');
+                    navs[k].classList.add('active');
+                    navs[k].classList.remove('text-[#6E6E73]');
+                } else {
+                    panels[k].classList.add('hidden');
+                    navs[k].classList.remove('active');
+                    navs[k].classList.add('text-[#6E6E73]');
+                }
+            });
+
+            if (tab === 'users') fetchUsers();
+            if (tab === 'database') loadDbTables();
+        }
+
         async function fetchTickets() {
             const res = await fetch('/api/reports');
             const data = await res.json();
+            const filter = document.getElementById('filter-status').value;
+
+            animateCount(document.getElementById('stat-total'), data.length);
+            animateCount(document.getElementById('stat-pending'), data.filter(r => r.status === 'Pending').length);
+            animateCount(document.getElementById('stat-verified'), data.filter(r => r.status === 'Verified').length);
+            animateCount(document.getElementById('stat-resolved'), data.filter(r => r.status === 'Resolved').length);
+
+            const filtered = filter === 'ALL' ? data : data.filter(r => r.status === filter);
             const tbody = document.getElementById('tickets-body');
             tbody.innerHTML = '';
 
-            if (data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">No hazard tickets submitted yet.</td></tr>';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-[#6E6E73] text-xs">No matching hazard tickets found.</td></tr>';
                 return;
             }
 
-            data.forEach(item => {
+            filtered.forEach(item => {
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-800/40 transition";
+                tr.className = "hover:bg-[#F5F5F7]/70 transition";
                 tr.innerHTML = `
-                    <td class="p-3.5 font-mono text-xs text-slate-400">#${item.id}</td>
+                    <td class="p-3.5 font-mono text-xs text-[#6E6E73]">#${item.id}</td>
                     <td class="p-3.5">
                         <a href="${item.image_path}" target="_blank">
-                            <img src="${item.image_path}" class="w-20 h-14 object-cover rounded border border-slate-700 shadow-sm hover:scale-105 transition" />
+                            <img src="${item.image_path}" class="w-20 h-14 object-cover rounded-lg border border-black/10 hover:opacity-90 transition" />
                         </a>
                     </td>
-                    <td class="p-3.5 font-semibold text-slate-200">${item.category}</td>
-                    <td class="p-3.5 max-w-xs truncate text-xs text-slate-300" title="${item.address}">
-                        <div>📍 ${item.latitude}, ${item.longitude}</div>
-                        <div class="text-slate-400 truncate">${item.address}</div>
+                    <td class="p-3.5 font-medium text-[#1D1D1F]">${item.category}</td>
+                    <td class="p-3.5 text-xs">
+                        <div class="font-medium text-[#1D1D1F]">${item.reporter_full_name || item.reported_by || 'anonymous'}</div>
+                        <div class="font-mono text-[11px] text-[#0071E3]">@${item.reported_by || 'anonymous'}</div>
                     </td>
-                    <td class="p-3.5 text-xs text-slate-400">${item.created_at}</td>
+                    <td class="p-3.5 max-w-xs truncate text-xs text-[#1D1D1F]" title="${item.address || ''}">
+                        <div class="font-mono text-[11px]">${item.latitude}, ${item.longitude}</div>
+                        <div class="text-[#6E6E73] truncate">${item.address || ''}</div>
+                    </td>
+                    <td class="p-3.5 text-xs text-[#6E6E73] font-mono">${item.created_at}</td>
                     <td class="p-3.5">
-                        <span class="px-2.5 py-1 text-xs font-semibold rounded-full ${
-                            item.status === 'Resolved' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' :
-                            item.status === 'Verified' ? 'bg-blue-950 text-blue-400 border border-blue-800' :
-                            'bg-amber-950 text-amber-400 border border-amber-800'
+                        <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full ${
+                            item.status === 'Resolved' ? 'bg-emerald-50 text-[#138808] border border-emerald-200' :
+                            item.status === 'Verified' ? 'bg-blue-50 text-[#0071E3] border border-blue-200' :
+                            'bg-amber-50 text-amber-700 border border-amber-200'
                         }">
                             ${item.status}
                         </span>
                     </td>
-                    <td class="p-3.5 text-center space-x-2">
-                        ${item.status !== 'Verified' && item.status !== 'Resolved' ? 
-                            `<button onclick="updateTicketStatus(${item.id}, 'Verified')" class="bg-blue-600 hover:bg-blue-500 text-xs px-2.5 py-1.5 rounded text-white font-medium">Verify</button>` : ''}
-                        ${item.status !== 'Resolved' ? 
-                            `<button onclick="updateTicketStatus(${item.id}, 'Resolved')" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-2.5 py-1.5 rounded text-white font-medium">Resolve</button>` : ''}
+                    <td class="p-3.5 text-center space-x-1.5 whitespace-nowrap">
+                        ${item.status !== 'Verified' && item.status !== 'Resolved' ?
+                            `<button onclick="updateTicketStatus(${item.id}, 'Verified')" class="btn-tactile bg-[#0071E3] hover:bg-[#0077ED] text-xs px-2.5 py-1.5 rounded-lg text-white font-medium">Verify</button>` : ''}
+                        ${item.status !== 'Resolved' ?
+                            `<button onclick="updateTicketStatus(${item.id}, 'Resolved')" class="btn-tactile bg-[#138808] hover:bg-[#117607] text-xs px-2.5 py-1.5 rounded-lg text-white font-medium">Resolve</button>` : ''}
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -100,7 +370,219 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ status: newStatus })
             });
+            showAdminToast(`Ticket #${id} marked ${newStatus}`);
             fetchTickets();
+        }
+
+        async function fetchUsers() {
+            const res = await fetch('/api/admin/users');
+            const users = await res.json();
+            const tbody = document.getElementById('users-body');
+            tbody.innerHTML = '';
+
+            users.forEach(u => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-[#F5F5F7]/70 transition";
+                const nextRole = u.role === 'admin' ? 'user' : 'admin';
+                tr.innerHTML = `
+                    <td class="p-3 font-mono text-xs text-[#6E6E73]">#${u.id}</td>
+                    <td class="p-3 font-mono text-xs text-[#0071E3]">@${u.username}</td>
+                    <td class="p-3 text-xs text-[#1D1D1F]">${u.full_name}</td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full ${
+                            u.role === 'admin'
+                                ? 'bg-slate-900 text-white'
+                                : 'bg-blue-50 text-[#0071E3] border border-blue-200'
+                        }">${u.role}</span>
+                    </td>
+                    <td class="p-3 text-xs text-[#6E6E73] font-mono">${u.created_at}</td>
+                    <td class="p-3 text-center space-x-1.5">
+                        <button onclick="toggleUserRole(${u.id}, '${nextRole}')" class="btn-tactile text-[11px] bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] px-2.5 py-1 rounded-lg font-medium">
+                            Make ${nextRole}
+                        </button>
+                        <button onclick="deleteUserAccount(${u.id}, '${u.username}')" class="btn-tactile text-[11px] bg-red-50 hover:bg-red-600 text-red-700 hover:text-white px-2.5 py-1 rounded-lg border border-red-200 font-medium">
+                            Delete
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function createUserAccount(e) {
+            e.preventDefault();
+            const payload = {
+                full_name: document.getElementById('new-fullname').value,
+                username: document.getElementById('new-username').value,
+                password: document.getElementById('new-password').value,
+                role: document.getElementById('new-role').value
+            };
+            const res = await fetch('/api/admin/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showAdminToast(data.message);
+                document.getElementById('create-user-form').reset();
+                fetchUsers();
+            } else {
+                showAdminToast(data.error || 'Failed to create user', true);
+            }
+        }
+
+        async function toggleUserRole(id, role) {
+            const res = await fetch(`/api/admin/users/${id}/role`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showAdminToast(`Updated role to ${role}`);
+                fetchUsers();
+            } else {
+                showAdminToast(data.error || 'Role update failed', true);
+            }
+        }
+
+        async function deleteUserAccount(id, username) {
+            if (!confirm(`Delete account @${username}?`)) return;
+            const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (res.ok) {
+                showAdminToast(`Deleted @${username}`);
+                fetchUsers();
+            } else {
+                showAdminToast(data.error || 'Delete failed', true);
+            }
+        }
+
+        async function loadDbTables() {
+            const res = await fetch('/api/admin/db/tables');
+            const data = await res.json();
+            const container = document.getElementById('db-tables-list');
+            container.innerHTML = '';
+
+            data.tables.forEach(t => {
+                const isActive = t.name === currentDbTable;
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border cursor-pointer transition-all ${
+                    isActive
+                        ? 'bg-[#0071E3]/8 border-[#0071E3]/40'
+                        : 'bg-[#F5F5F7]/70 border-black/8 hover:border-black/20'
+                }`;
+                card.onclick = () => selectDbTable(t.name);
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-xs font-semibold text-[#1D1D1F]">${t.name}</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white border border-black/8 text-[#6E6E73]">${t.row_count} rows</span>
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-1">
+                        ${t.columns.map(c => `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white text-[#6E6E73] border border-black/6">${c.name}:${c.type || 'ANY'}</span>`).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            selectDbTable(currentDbTable);
+        }
+
+        async function selectDbTable(tableName) {
+            currentDbTable = tableName;
+            document.getElementById('active-table-name').innerText = tableName;
+            const res = await fetch(`/api/admin/db/table/${tableName}?limit=100`);
+            const data = await res.json();
+
+            const head = document.getElementById('browser-head');
+            const body = document.getElementById('browser-body');
+
+            if (!data.success) {
+                body.innerHTML = `<tr><td class="p-4 text-red-600">${data.error}</td></tr>`;
+                return;
+            }
+
+            const hasId = data.columns.includes('id');
+            head.innerHTML = `<tr>${data.columns.map(c => `<th class="p-2.5 border-b border-black/8">${c}</th>`).join('')}${hasId ? '<th class="p-2.5 border-b border-black/8 text-center">Del</th>' : ''}</tr>`;
+            body.innerHTML = '';
+
+            if (data.rows.length === 0) {
+                body.innerHTML = `<tr><td colspan="${data.columns.length + 1}" class="p-4 text-center text-[#6E6E73]">Table is empty</td></tr>`;
+                return;
+            }
+
+            data.rows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-[#F5F5F7]/70 transition';
+                const cells = data.columns.map(col => {
+                    let val = row[col];
+                    if (val === null || val === undefined) val = '<span class="text-[#6E6E73]">NULL</span>';
+                    else {
+                        val = String(val);
+                        if (val.length > 48) val = val.substring(0, 48) + '…';
+                    }
+                    return `<td class="p-2.5 whitespace-nowrap">${val}</td>`;
+                }).join('');
+                const delBtn = hasId
+                    ? `<td class="p-2.5 text-center"><button onclick="deleteDbRow('${tableName}', ${row.id})" class="text-red-600 hover:underline font-semibold">✕</button></td>`
+                    : '';
+                tr.innerHTML = cells + delBtn;
+                body.appendChild(tr);
+            });
+        }
+
+        async function deleteDbRow(tableName, rowId) {
+            if (!confirm(`Delete row id=${rowId} from ${tableName}?`)) return;
+            const res = await fetch(`/api/admin/db/table/${tableName}/${rowId}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (res.ok) {
+                showAdminToast(`Deleted row #${rowId} from ${tableName}`);
+                loadDbTables();
+                fetchTickets();
+            } else {
+                showAdminToast(data.error || 'Delete failed', true);
+            }
+        }
+
+        function setSqlPreset(sql) {
+            document.getElementById('sql-editor').value = sql;
+        }
+
+        async function runSqlQuery() {
+            const sql = document.getElementById('sql-editor').value;
+            const meta = document.getElementById('sql-meta');
+            const wrap = document.getElementById('sql-results-wrap');
+            const head = document.getElementById('sql-results-head');
+            const body = document.getElementById('sql-results-body');
+
+            meta.innerText = 'Executing...';
+            const res = await fetch('/api/admin/db/query', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sql })
+            });
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                meta.innerHTML = `<span class="text-red-600">Error: ${data.error}</span>`;
+                wrap.classList.add('hidden');
+                return;
+            }
+
+            if (data.type === 'resultset') {
+                meta.innerHTML = `<span class="text-[#138808]">${data.row_count} row(s) returned in ${data.elapsed_ms} ms</span>`;
+                head.innerHTML = `<tr>${data.columns.map(c => `<th class="p-2.5 border-b border-black/8">${c}</th>`).join('')}</tr>`;
+                body.innerHTML = data.rows.length
+                    ? data.rows.map(r => `<tr class="hover:bg-[#F5F5F7]">${data.columns.map(c => `<td class="p-2.5 whitespace-nowrap">${r[c] ?? '<span class="text-[#6E6E73]">NULL</span>'}</td>`).join('')}</tr>`).join('')
+                    : `<tr><td colspan="${data.columns.length}" class="p-4 text-center text-[#6E6E73]">0 rows returned</td></tr>`;
+                wrap.classList.remove('hidden');
+            } else {
+                meta.innerHTML = `<span class="text-[#0071E3]">Query OK: ${data.affected_rows} row(s) affected (${data.elapsed_ms} ms)</span>`;
+                wrap.classList.add('hidden');
+                loadDbTables();
+                fetchTickets();
+            }
         }
 
         fetchTickets();
