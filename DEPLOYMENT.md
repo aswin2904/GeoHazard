@@ -31,12 +31,12 @@ admin account, and remove or change the seeded account immediately.
 
 ## 2. Create the Android project
 
-Install Node.js LTS and Android Studio (including an Android SDK). In
-PowerShell, from the repository root:
+Install Node.js LTS (currently use an LTS release, not Node 26) and Android
+Studio (including an Android SDK). In PowerShell, from the repository root:
 
 ```powershell
 cd mobile
-npm.cmd install
+npm.cmd install --cache .npm-cache
 ```
 
 Edit `mobile/capacitor.config.ts` and replace both occurrences of
