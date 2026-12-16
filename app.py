@@ -20,7 +20,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from database import DB_NAME, get_db_connection, init_db
 
 app = Flask(__name__)
-app.secret_key = "geohazard_super_secret_key_change_me"
+# Set SECRET_KEY in the deployment environment.  The fallback keeps local
+# development convenient, but must never be used by a public instance.
+app.secret_key = os.environ.get("SECRET_KEY", "geohazard_local_development_only")
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 CORS(app)
 
 UPLOAD_FOLDER = os.path.join('static', 'uploads')
