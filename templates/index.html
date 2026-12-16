@@ -3,53 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>GeoHazard - Citizen Reporting</title>
+    <title>GeoHazard - Incident Telemetry</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body class="max-w-md mx-auto min-h-screen px-4 pt-4">
 
-    <header class="flex justify-between items-center mb-4 pb-2 border-b border-slate-800">
-        <div>
-            <h1 class="text-xl font-black tracking-tight text-red-500">GeoHazard</h1>
-            <p class="text-[11px] text-slate-400">Crowdsourced Incident Telemetry</p>
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="toast-hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-2xl border text-xs font-semibold flex items-center gap-2 max-w-xs transition-all duration-300">
+        <span id="toast-icon"></span>
+        <span id="toast-message"></span>
+    </div>
+
+    <!-- Header -->
+    <header class="flex justify-between items-center mb-4 pb-2 border-b border-slate-800/80">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+            <div>
+                <h1 class="text-lg font-black tracking-wider text-slate-100 flex items-center gap-1.5">
+                    GEO<span class="text-red-500">HAZARD</span>
+                </h1>
+                <p class="text-[10px] text-slate-400 font-medium">Real-time Citizen Ground Telemetry</p>
+            </div>
         </div>
-        <a href="/admin" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 transition">
-            Admin Portal →
+        <!-- Authority Access Icon -->
+        <a href="/admin" title="Admin Portal" class="text-slate-500 hover:text-red-400 p-2 rounded-lg transition hover:bg-slate-900 border border-transparent hover:border-slate-800">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
         </a>
     </header>
 
-    <!-- TAB 1: INCIDENT REPORTING -->
+    <!-- TAB 1: INCIDENT CAMERA & SUBMISSION -->
     <section id="report-section" class="space-y-4">
         <div class="video-wrapper">
             <video id="camera-stream" autoplay playsinline></video>
             <div class="hud-box">
-                <p id="hud-coords" class="text-amber-400 font-bold truncate">📍 Acquiring GPS coordinates...</p>
-                <p id="hud-address" class="text-slate-300 truncate mt-0.5">Detecting street location...</p>
+                <div class="flex items-center gap-1.5 text-amber-400 font-bold tracking-tight">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+                    <p id="hud-coords" class="truncate">Acquiring High-Precision GPS...</p>
+                </div>
+                <p id="hud-address" class="text-slate-300 truncate mt-1 text-[10px]">Resolving physical landmark...</p>
             </div>
         </div>
 
-        <div class="flex gap-3">
-            <button id="snap-btn" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition active:scale-95">
-                📸 Capture Stamped Proof
+        <div class="flex gap-2.5">
+            <button id="snap-btn" class="flex-1 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-red-600/20 active:scale-[0.98] transition flex items-center justify-center gap-2 text-sm">
+                <span>📸</span> Capture Live Watermark
             </button>
-            <button id="retake-btn" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 px-6 rounded-xl border border-slate-700 transition">
+            <button id="retake-btn" class="hidden bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold py-3 px-5 rounded-xl border border-slate-800 transition active:scale-95 text-xs">
                 🔄 Retake
             </button>
         </div>
 
         <canvas id="capture-canvas" class="hidden"></canvas>
 
-        <div id="preview-box" class="hidden bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-3">
-            <div class="space-y-1">
-                <span class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Verified Watermark Preview</span>
-                <img id="stamped-photo" class="w-full rounded-lg border border-emerald-500/40" alt="Stamped Incident" />
+        <div id="preview-box" class="hidden bg-slate-900/95 border border-slate-800 p-4 rounded-2xl space-y-3.5 backdrop-blur-md shadow-2xl">
+            <div>
+                <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-1 mb-1.5">
+                    <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full"></span> Watermark Embedded Proof
+                </span>
+                <img id="stamped-photo" class="w-full rounded-xl border border-emerald-500/30 shadow-md" alt="Stamped Incident" />
             </div>
 
             <div>
-                <label for="category" class="block text-xs font-semibold text-slate-400 mb-1">Hazard Classification</label>
-                <select id="category" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-red-500">
+                <label for="category" class="block text-[11px] font-semibold text-slate-400 mb-1">Hazard Category</label>
+                <select id="category" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-red-500">
                     <option value="Severe Waterlogging">🌊 Severe Waterlogging</option>
                     <option value="Road Blocked / Fallen Tree">🚧 Road Blocked / Fallen Tree</option>
                     <option value="Dangerous Pothole">🕳️ Dangerous Pothole / Crater</option>
@@ -59,35 +79,37 @@
             </div>
 
             <div>
-                <label for="description" class="block text-xs font-semibold text-slate-400 mb-1">Description / Landmarks</label>
-                <textarea id="description" rows="2" placeholder="e.g. Near bus terminus, 2 feet deep water..." 
-                    class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-red-500"></textarea>
+                <label for="description" class="block text-[11px] font-semibold text-slate-400 mb-1">Critical Remarks</label>
+                <textarea id="description" rows="2" placeholder="e.g., Water is knee-deep, two-wheelers slipping..." 
+                    class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-red-500 placeholder-slate-600"></textarea>
             </div>
 
-            <button id="submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg active:scale-95">
-                🚀 Submit Incident Ticket
+            <button id="submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-emerald-600/20 active:scale-[0.98] text-xs">
+                🚀 Upload Incident Ticket
             </button>
         </div>
     </section>
 
-    <!-- TAB 2: LIVE MAP -->
+    <!-- TAB 2: LIVE RADAR MAP -->
     <section id="map-section" class="hidden space-y-3">
-        <div class="flex justify-between items-center">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Live Hazard Radar</span>
-            <button onclick="loadHazardPins()" class="text-xs text-blue-400 hover:underline">↻ Refresh</button>
+        <div class="flex justify-between items-center px-1">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Active Danger Zone Radar
+            </span>
+            <button onclick="loadHazardPins()" class="text-xs text-blue-400 hover:text-blue-300 font-medium">↻ Refresh</button>
         </div>
         <div id="map"></div>
     </section>
 
     <!-- Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 left-0 right-0 bg-slate-950 border-t border-slate-800 flex justify-around py-3.5 max-w-md mx-auto z-50">
-        <button id="tab-report" onclick="switchTab('report')" class="text-xs font-bold text-red-500 flex flex-col items-center gap-1">
-            <span>📸</span>
-            <span>Report Hazard</span>
+    <nav class="fixed bottom-0 left-0 right-0 bg-slate-950/90 backdrop-blur-md border-t border-slate-800/80 flex justify-around py-3 max-w-md mx-auto z-50">
+        <button id="tab-report" onclick="switchTab('report')" class="text-xs font-bold text-red-500 flex flex-col items-center gap-1 transition">
+            <span class="text-base">📸</span>
+            <span class="text-[10px]">Report</span>
         </button>
-        <button id="tab-map" onclick="switchTab('map')" class="text-xs font-bold text-slate-400 hover:text-blue-400 flex flex-col items-center gap-1">
-            <span>🗺️</span>
-            <span>Live Radar</span>
+        <button id="tab-map" onclick="switchTab('map')" class="text-xs font-bold text-slate-400 hover:text-blue-400 flex flex-col items-center gap-1 transition">
+            <span class="text-base">🗺️</span>
+            <span class="text-[10px]">Radar Map</span>
         </button>
     </nav>
 

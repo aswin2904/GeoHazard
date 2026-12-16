@@ -1,14 +1,14 @@
 ﻿body {
-    background-color: #0b0f19;
-    color: #f1f5f9;
+    background-color: #07090e;
+    color: #f8fafc;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding-bottom: 90px;
+    padding-bottom: 95px;
 }
 
 #map {
-    height: 60vh;
+    height: 65vh;
     width: 100%;
-    border-radius: 14px;
+    border-radius: 16px;
     border: 1px solid #1e293b;
     z-index: 10;
 }
@@ -18,10 +18,10 @@
     width: 100%;
     aspect-ratio: 4 / 3;
     background-color: #000;
-    border-radius: 14px;
+    border-radius: 16px;
     overflow: hidden;
-    border: 1px solid #334155;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    border: 1px solid #1e293b;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
 }
 
 .video-wrapper video {
@@ -35,9 +35,26 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.3));
-    backdrop-filter: blur(4px);
-    padding: 10px 14px;
-    font-family: monospace;
+    background: linear-gradient(to top, rgba(7, 9, 14, 0.95), rgba(7, 9, 14, 0.2));
+    backdrop-filter: blur(6px);
+    padding: 12px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 11px;
+}
+
+/* Toast Notification Styles */
+.toast-hidden {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+    pointer-events: none;
+}
+.toast-success {
+    background: rgba(6, 78, 59, 0.9);
+    border-color: #059669;
+    color: #a7f3d0;
+}
+.toast-error {
+    background: rgba(127, 29, 29, 0.9);
+    border-color: #dc2626;
+    color: #fecaca;
 }
