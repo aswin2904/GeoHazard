@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>GeoHazard — National Citizen Telemetry</title>
+    <title>GeoHazard — Citizen Reporting Portal</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="/static/css/style.css">
@@ -26,7 +26,7 @@
     </div>
 
     <!-- Toast Notification Banner -->
-    <div id="toast" class="toast-hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 max-w-xs transition-all duration-300">
+    <div id="toast" class="toast-hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 max-w-sm transition-all duration-300">
         <span id="toast-icon"></span>
         <span id="toast-message"></span>
     </div>
@@ -35,7 +35,7 @@
     <header class="apple-nav sticky top-0 z-40">
         <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center">
+                <div class="w-8 h-8 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center shadow-sm">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-5.686-7-11a7 7 0 1114 0c0 5.314-7 11-7 11z"/>
                         <circle cx="12" cy="10" r="2"/>
@@ -43,18 +43,26 @@
                 </div>
                 <div>
                     <h1 class="text-sm font-semibold text-[#1D1D1F] leading-tight" data-i18n="portal_title">GeoHazard</h1>
-                    <p class="text-[11px] text-[#6E6E73]">@{{ username }}</p>
+                    <p class="text-[11px] text-[#6E6E73]">@{{ username }} • <span class="capitalize font-medium text-[#0071E3]">{{ role or 'citizen' }}</span></p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <a href="/admin/login?switch=1"
-                    class="btn-tactile text-xs font-medium text-[#1D1D1F] bg-black/5 hover:bg-black/10 px-3 py-1.5 rounded-lg"
-                    data-i18n="admin_portal">
-                    Authority Portal
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                {% if role == 'official' %}
+                <a href="/official" class="btn-tactile text-xs font-medium text-white bg-[#0B1F3A] hover:bg-[#132F54] px-3 py-1.5 rounded-lg">
+                    Official Panel
                 </a>
-                <a href="/user/logout"
-                    class="btn-tactile text-xs font-medium text-[#0071E3] hover:bg-[#0071E3]/10 px-3 py-1.5 rounded-lg"
+                {% elif role == 'resolver' %}
+                <a href="/resolver" class="btn-tactile text-xs font-medium text-white bg-[#138808] hover:bg-[#117607] px-3 py-1.5 rounded-lg">
+                    Resolver Queue
+                </a>
+                {% endif %}
+                <a href="/login?switch=1"
+                    class="btn-tactile text-xs font-medium text-[#1D1D1F] bg-black/5 hover:bg-black/10 px-2.5 sm:px-3 py-1.5 rounded-lg">
+                    Switch Role
+                </a>
+                <a href="/logout"
+                    class="btn-tactile text-xs font-medium text-[#0071E3] hover:bg-[#0071E3]/10 px-2.5 sm:px-3 py-1.5 rounded-lg"
                     data-i18n="logout_btn">
                     Sign Out
                 </a>
@@ -63,87 +71,144 @@
     </header>
 
     <!-- Main Container -->
-    <main class="flex-1 max-w-xl w-full mx-auto px-4 py-5 space-y-5">
+    <main class="flex-1 max-w-xl w-full mx-auto px-4 py-5 space-y-4">
 
-        <!-- Apple Segmented Tab Switcher -->
-        <div class="segmented-control grid grid-cols-2 gap-1 reveal">
+        <!-- Apple Segmented Tab Switcher (3 Tabs) -->
+        <div class="segmented-control grid grid-cols-3 gap-1 reveal">
             <button id="tab-report" onclick="switchTab('report')"
                 class="segmented-btn active py-2 text-xs font-semibold flex items-center justify-center gap-1.5">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
                     <circle cx="12" cy="13" r="3"/>
                 </svg>
-                <span data-i18n="tab_report">Report Incident</span>
+                <span data-i18n="tab_report">Report</span>
+            </button>
+            <button id="tab-myreports" onclick="switchTab('myreports')"
+                class="segmented-btn py-2 text-xs font-semibold text-[#6E6E73] flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                <span>My Reports</span>
             </button>
             <button id="tab-map" onclick="switchTab('map')"
                 class="segmented-btn py-2 text-xs font-semibold text-[#6E6E73] flex items-center justify-center gap-1.5">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
                 </svg>
                 <span data-i18n="tab_map">Hazard Map</span>
             </button>
         </div>
 
-        <!-- TAB 1: INCIDENT CAMERA & SUBMISSION -->
+        <!-- AI Result Banner (shown after filing) -->
+        <div id="ai-result-banner" class="hidden"></div>
+
+        <!-- TAB 1: LIVE CAMERA INCIDENT REPORTING (NO FILE UPLOAD) -->
         <section id="report-section" class="space-y-4 reveal">
+
+            <!-- Step Progress Pills -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <span id="step-gps" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    1. Lock GPS
+                </span>
+                <span id="step-photo" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F5F5F7] text-[#6E6E73] border border-black/8">
+                    2. Live Camera Capture
+                </span>
+                <span id="step-submit" class="flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F5F5F7] text-[#6E6E73] border border-black/8">
+                    3. AI Check &amp; Submit
+                </span>
+            </div>
+
+            <!-- Live Camera Card -->
             <div class="apple-card p-3 space-y-3">
                 <div class="video-wrapper">
                     <video id="camera-stream" autoplay playsinline muted></video>
-                    <div id="camera-fallback-overlay" class="hidden absolute inset-0 bg-[#0B1F3A]/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-5 gap-3 z-10">
+
+                    <!-- Camera Unavailable Overlay (Retry only — No upload fallback) -->
+                    <div id="camera-fallback-overlay" class="hidden absolute inset-0 bg-[#0B1F3A]/92 backdrop-blur-sm flex flex-col items-center justify-center text-center p-5 gap-3 z-10">
                         <svg class="w-9 h-9 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"/>
                         </svg>
                         <p id="camera-error-msg" class="text-xs text-white/90 max-w-xs leading-relaxed">
-                            Camera unavailable. Open on <b>http://127.0.0.1:5000</b> or upload a photo below.
+                            Live camera is required to submit verified reports. Allow camera permission and tap Retry Camera.
                         </p>
-                        <div class="flex gap-2">
-                            <button type="button" onclick="initCamera()" class="btn-tactile text-xs font-semibold bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg border border-white/20">
-                                Retry Camera
-                            </button>
-                            <button type="button" onclick="document.getElementById('photo-upload-input').click()" class="btn-tactile text-xs font-semibold bg-[#0071E3] hover:bg-[#0077ED] text-white px-3 py-1.5 rounded-lg">
-                                Upload Photo
+                        <button type="button" onclick="initCamera()" class="btn-tactile text-xs font-semibold bg-[#0071E3] hover:bg-[#0077ED] text-white px-4 py-2 rounded-lg shadow-sm">
+                            Retry Camera
+                        </button>
+                    </div>
+
+                    <!-- Top Status Badges -->
+                    <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                        <div class="px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-md text-[11px] font-medium text-[#1D1D1F] flex items-center gap-1.5 shadow-sm">
+                            <span id="gps-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                            <span id="gps-status-label">Acquiring GPS...</span>
+                        </div>
+                        <button type="button" id="flip-camera-btn" title="Switch Front / Rear Camera"
+                            class="pointer-events-auto btn-tactile px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md text-[11px] font-medium text-white flex items-center gap-1 border border-white/20">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.49 9A9 9 0 005.64 5.64L4 9m16 6l-1.64 3.36A9 9 0 013.51 15"/>
+                            </svg>
+                            Flip
+                        </button>
+                    </div>
+
+                    <!-- Bottom Live GPS HUD -->
+                    <div class="hud-box">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p id="hud-coords" class="font-mono text-[11px] text-amber-300 font-medium truncate">Acquiring High-Precision GPS...</p>
+                                <p id="hud-address" class="text-white/90 truncate mt-0.5 text-[11px]">Resolving physical landmark...</p>
+                            </div>
+                            <button type="button" onclick="initGPS()" title="Refresh GPS Lock"
+                                class="btn-tactile shrink-0 text-[10px] font-semibold bg-white/15 hover:bg-white/25 text-white px-2.5 py-1.5 rounded-lg border border-white/20">
+                                Retry GPS
                             </button>
                         </div>
                     </div>
-                    <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-[11px] font-medium text-[#1D1D1F] flex items-center gap-1.5 shadow-sm">
-                        <span class="w-2 h-2 rounded-full bg-[#138808]"></span>
-                        <span data-i18n="live_telemetry">Live GPS Telemetry</span>
-                    </div>
-                    <div class="hud-box">
-                        <p id="hud-coords" class="font-mono text-[11px] text-amber-300 font-medium truncate">Acquiring High-Precision GPS...</p>
-                        <p id="hud-address" class="text-white/90 truncate mt-0.5 text-[11px]">Resolving physical landmark...</p>
-                    </div>
                 </div>
 
-                <input type="file" id="photo-upload-input" accept="image/*" capture="environment" class="hidden">
+                <!-- Mini Live GPS Location Map Preview -->
+                <div class="rounded-xl overflow-hidden border border-black/8 bg-[#F5F5F7]">
+                    <div id="mini-gps-map" style="height: 110px; width: 100%; z-index: 1;"></div>
+                </div>
 
+                <!-- Live Capture Action Bar (Upload Option Removed) -->
                 <div class="flex gap-2.5">
                     <button id="snap-btn" class="flex-1 btn-tactile bg-[#0071E3] hover:bg-[#0077ED] text-white font-semibold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <circle cx="12" cy="12" r="3"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
                         </svg>
-                        <span data-i18n="capture_btn">Capture Watermarked Photo</span>
+                        <span data-i18n="capture_btn">Capture Live Watermarked Photo</span>
                     </button>
-                    <button type="button" onclick="document.getElementById('photo-upload-input').click()" title="Upload Photo from Device"
-                        class="btn-tactile bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] border border-black/10 font-semibold py-2.5 px-3.5 rounded-xl text-xs">
-                        Upload
-                    </button>
-                    <button id="retake-btn" class="hidden btn-tactile bg-[#E8E8ED] hover:bg-[#DCDCE2] text-[#1D1D1F] font-semibold py-2.5 px-4 rounded-xl text-xs" data-i18n="retake_btn">
-                        Retake Photo
+                    <button id="retake-btn" class="hidden flex-1 btn-tactile bg-[#E8E8ED] hover:bg-[#DCDCE2] text-[#1D1D1F] font-semibold py-2.5 px-4 rounded-xl text-sm" data-i18n="retake_btn">
+                        Retake Live Photo
                     </button>
                 </div>
+
+                <p class="text-[11px] text-[#6E6E73] text-center flex items-center justify-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-[#138808] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.418-3.134 8.418-7 9-3.866-.582-7-4.582-7-9V7l7-4z"/>
+                    </svg>
+                    Gallery uploads are disabled. Only live camera captures with GPS verification are accepted{% if gemini_enabled %} &amp; checked by Gemini AI{% endif %}.
+                </p>
             </div>
 
             <canvas id="capture-canvas" class="hidden"></canvas>
 
+            <!-- Preview & Submission Form -->
             <div id="preview-box" class="hidden apple-card p-5 space-y-4 reveal">
                 <div>
-                    <span class="text-[11px] font-semibold text-[#138808] uppercase tracking-wider flex items-center gap-1.5 mb-2">
-                        <span class="w-2 h-2 bg-[#138808] rounded-full"></span>
-                        <span data-i18n="proof_label">Verified Watermark Proof</span>
-                    </span>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-semibold text-[#138808] uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-2 h-2 bg-[#138808] rounded-full"></span>
+                            <span data-i18n="proof_label">Verified Live Watermark Proof</span>
+                        </span>
+                        <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            AI Authenticity Scan Ready
+                        </span>
+                    </div>
                     <img id="stamped-photo" class="w-full rounded-xl border border-black/10" alt="Stamped Incident" />
                 </div>
 
@@ -194,17 +259,25 @@
                     <textarea id="description" rows="2" data-i18n-placeholder="remarks_placeholder"
                         placeholder="Describe severity, traffic impact, or landmarks..."
                         class="apple-input w-full px-3.5 py-2.5 text-sm"></textarea>
-                    <!-- Multilingual Quick-Insert Chips -->
                     <div id="multilingual-chips" class="flex flex-wrap gap-1.5 mt-2"></div>
                 </div>
 
                 <button id="submit-btn" class="btn-tactile w-full bg-[#138808] hover:bg-[#117607] text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm" data-i18n="submit_btn">
-                    Submit Official Ticket
+                    Verify with AI &amp; Submit Ticket
                 </button>
             </div>
         </section>
 
-        <!-- TAB 2: LIVE RADAR MAP -->
+        <!-- TAB 2: MY REPORTS -->
+        <section id="myreports-section" class="hidden space-y-3 reveal">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xs font-semibold text-[#1D1D1F]">My Submitted Reports</h2>
+                <button onclick="loadMyReports()" class="btn-tactile text-xs text-[#0071E3] hover:underline font-medium">Refresh</button>
+            </div>
+            <div id="myreports-list" class="space-y-3"></div>
+        </section>
+
+        <!-- TAB 3: LIVE RADAR MAP -->
         <section id="map-section" class="hidden space-y-3 reveal">
             <div class="apple-card p-3 space-y-3">
                 <div class="flex justify-between items-center px-1">

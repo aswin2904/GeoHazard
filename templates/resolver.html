@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoHazard — Field Resolver Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Government of India Utility Strip -->
+    <div class="govt-utility-bar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                </svg>
+                <span class="font-medium tracking-tight" data-i18n="govt_banner">Government of India • National GeoHazard Telemetry Portal</span>
+            </div>
+            <select class="lang-select bg-white/10 text-white border border-white/20 rounded-md px-2 py-1 text-xs focus:outline-none cursor-pointer"></select>
+        </div>
+        <div class="tricolour-rule"></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="resolver-toast" class="toast-hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all duration-300">
+        <span id="resolver-toast-icon"></span>
+        <span id="resolver-toast-msg"></span>
+    </div>
+
+    <!-- Header -->
+    <header class="apple-nav sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-[#138808] text-white flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-semibold text-[#1D1D1F] leading-tight">Field Resolver Queue</h1>
+                    <p class="text-xs text-[#6E6E73]">@{{ username }} • On-Site Hazard Mitigation &amp; Status Updates</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                {% if role == 'official' %}
+                <a href="/official" class="btn-tactile text-xs font-medium bg-[#0B1F3A] text-white px-3 py-2 rounded-xl">Official Console</a>
+                {% endif %}
+                <a href="/login?switch=1" class="btn-tactile text-xs font-medium bg-black/5 hover:bg-black/10 text-[#1D1D1F] px-3 py-2 rounded-xl">Switch Role</a>
+                <a href="/logout" class="btn-tactile text-xs font-medium bg-[#138808] hover:bg-[#117607] text-white px-3.5 py-2 rounded-xl">Sign Out</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- KPI Row -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 reveal">
+            <div class="apple-card p-5">
+                <p class="text-xs font-medium text-[#6E6E73]">Assigned to Me</p>
+                <p id="res-stat-mine" class="text-3xl font-semibold text-[#1D1D1F] mt-1 font-mono">0</p>
+            </div>
+            <div class="apple-card p-5">
+                <p class="text-xs font-medium text-[#0071E3]">Verified &amp; Ready</p>
+                <p id="res-stat-verified" class="text-3xl font-semibold text-[#0071E3] mt-1 font-mono">0</p>
+            </div>
+            <div class="apple-card p-5">
+                <p class="text-xs font-medium text-indigo-700">In Progress</p>
+                <p id="res-stat-progress" class="text-3xl font-semibold text-indigo-600 mt-1 font-mono">0</p>
+            </div>
+            <div class="apple-card p-5">
+                <p class="text-xs font-medium text-[#138808]">Resolved</p>
+                <p id="res-stat-resolved" class="text-3xl font-semibold text-[#138808] mt-1 font-mono">0</p>
+            </div>
+        </section>
+
+        <!-- View Tabs + Filter -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="segmented-control inline-flex gap-1">
+                <button id="rtab-queue" onclick="switchResolverTab('queue')" class="segmented-btn active px-4 py-2 text-xs font-semibold">Action Queue</button>
+                <button id="rtab-map" onclick="switchResolverTab('map')" class="segmented-btn px-4 py-2 text-xs font-semibold text-[#6E6E73]">Live Site Map</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <select id="res-filter" onchange="renderResolverQueue()" class="apple-input px-3 py-2 text-xs font-medium">
+                    <option value="OPEN">Open / Actionable</option>
+                    <option value="MINE">Assigned to Me</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Verified">Verified</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="ALL">All Reports</option>
+                </select>
+                <button onclick="fetchResolverReports()" class="btn-tactile text-xs font-medium bg-white border border-black/10 hover:bg-black/5 px-3.5 py-2 rounded-xl">Refresh</button>
+            </div>
+        </div>
+
+        <!-- Queue Grid -->
+        <section id="rpanel-queue" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 reveal"></section>
+
+        <!-- Map View -->
+        <section id="rpanel-map" class="hidden apple-card p-3">
+            <div id="resolver-map" style="height: 62vh; width: 100%; border-radius: 14px;"></div>
+        </section>
+
+    </main>
+
+    <!-- Resolution Modal -->
+    <div id="resolve-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="apple-card w-full max-w-md p-5 space-y-4 reveal">
+            <div class="flex items-center justify-between">
+                <h3 id="modal-title" class="text-sm font-semibold text-[#1D1D1F]">Update Ticket Status</h3>
+                <button onclick="closeResolveModal()" class="text-[#6E6E73] hover:text-[#1D1D1F] text-lg leading-none">&times;</button>
+            </div>
+            <input type="hidden" id="modal-report-id">
+            <input type="hidden" id="modal-target-status">
+            <div>
+                <label class="block text-xs font-medium text-[#1D1D1F] mb-1.5">Field Update / Resolution Note</label>
+                <textarea id="modal-note" rows="3" placeholder="e.g., Crew dispatched, debris cleared, road reopened..."
+                    class="apple-input w-full px-3.5 py-2.5 text-sm"></textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeResolveModal()" class="btn-tactile px-4 py-2 rounded-xl text-xs font-medium bg-[#F5F5F7] text-[#1D1D1F]">Cancel</button>
+                <button onclick="submitStatusUpdate()" class="btn-tactile px-4 py-2 rounded-xl text-xs font-semibold bg-[#138808] hover:bg-[#117607] text-white">Save Update</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/i18n.js"></script>
+    <script>
+        const CURRENT_USER = "{{ username }}";
+        let allReports = [];
+        let resMap, resLayer;
+
+        function showResolverToast(msg, isError = false) {
+            const t = document.getElementById('resolver-toast');
+            document.getElementById('resolver-toast-icon').innerText = isError ? '!' : '✓';
+            document.getElementById('resolver-toast-msg').innerText = msg;
+            t.className = `fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all duration-300 ${isError ? 'toast-error' : 'toast-success'}`;
+            setTimeout(() => t.classList.add('toast-hidden'), 3200);
+        }
+
+        function switchResolverTab(tab) {
+            const isQueue = tab === 'queue';
+            document.getElementById('rpanel-queue').classList.toggle('hidden', !isQueue);
+            document.getElementById('rpanel-map').classList.toggle('hidden', isQueue);
+            document.getElementById('rtab-queue').classList.toggle('active', isQueue);
+            document.getElementById('rtab-map').classList.toggle('active', !isQueue);
+            if (!isQueue) initResolverMap();
+        }
+
+        async function fetchResolverReports() {
+            const res = await fetch('/api/reports');
+            allReports = await res.json();
+            document.getElementById('res-stat-mine').innerText = allReports.filter(r => r.assigned_to === CURRENT_USER && r.status !== 'Resolved').length;
+            document.getElementById('res-stat-verified').innerText = allReports.filter(r => r.status === 'Verified').length;
+            document.getElementById('res-stat-progress').innerText = allReports.filter(r => r.status === 'In Progress').length;
+            document.getElementById('res-stat-resolved').innerText = allReports.filter(r => r.status === 'Resolved').length;
+            renderResolverQueue();
+            if (resMap) drawResolverPins();
+        }
+
+        function badgeForStatus(s) {
+            if (s === 'Resolved') return 'bg-emerald-50 text-[#138808] border-emerald-200';
+            if (s === 'Verified') return 'bg-blue-50 text-[#0071E3] border-blue-200';
+            if (s === 'In Progress') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+            if (s === 'Rejected') return 'bg-red-50 text-red-700 border-red-200';
+            return 'bg-amber-50 text-amber-700 border-amber-200';
+        }
+
+        function badgeForVerdict(v) {
+            if (v === 'AI Verified' || v === 'Authentic') return 'bg-emerald-50 text-[#138808] border-emerald-200';
+            if (v === 'Suspicious') return 'bg-amber-50 text-amber-700 border-amber-200';
+            if (v === 'Likely Fake') return 'bg-red-50 text-red-700 border-red-200';
+            return 'bg-slate-100 text-slate-600 border-slate-200';
+        }
+
+        function renderResolverQueue() {
+            const f = document.getElementById('res-filter').value;
+            let list = allReports;
+            if (f === 'OPEN') list = allReports.filter(r => r.status !== 'Resolved' && r.status !== 'Rejected');
+            else if (f === 'MINE') list = allReports.filter(r => r.assigned_to === CURRENT_USER);
+            else if (f !== 'ALL') list = allReports.filter(r => r.status === f);
+
+            const grid = document.getElementById('rpanel-queue');
+            if (!list.length) {
+                grid.innerHTML = '<div class="col-span-full apple-card p-8 text-center text-xs text-[#6E6E73]">No tickets matching this filter.</div>';
+                return;
+            }
+
+            grid.innerHTML = list.map(r => `
+                <article class="apple-card overflow-hidden flex flex-col justify-between">
+                    <div>
+                        <div class="relative bg-[#111827] h-44">
+                            <img src="${r.image_path}" onerror="this.style.opacity='0.15'" class="w-full h-full object-cover" alt="Hazard">
+                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-bold rounded-full border bg-white/95 ${badgeForStatus(r.status)}">${r.status}</span>
+                            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 text-[10px] font-bold rounded-full border bg-white/95 ${badgeForVerdict(r.ai_verdict)}">AI ${r.trust_score ?? '--'}</span>
+                        </div>
+                        <div class="p-4 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="text-sm font-semibold text-[#1D1D1F] leading-snug">#${r.id} • ${r.category}</h3>
+                                <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${r.severity || 'Medium'}</span>
+                            </div>
+                            <p class="text-xs text-[#6E6E73] line-clamp-2">${r.description || 'No additional remarks.'}</p>
+                            <div class="text-[11px] text-[#6E6E73] space-y-0.5 pt-1">
+                                <div class="truncate">📍 ${r.address || `${r.latitude}, ${r.longitude}`}</div>
+                                <div class="font-mono text-[10px]">Assigned: <b class="text-[#1D1D1F]">${r.assigned_to || 'Unassigned'}</b></div>
+                            </div>
+                            ${r.resolution_note ? `<div class="text-[11px] bg-emerald-50 text-emerald-800 px-2.5 py-1.5 rounded-lg border border-emerald-200">${r.resolution_note}</div>` : ''}
+                        </div>
+                    </div>
+                    <div class="px-4 pb-4 pt-2 flex flex-wrap items-center gap-2 border-t border-black/6">
+                        <a href="https://www.google.com/maps?q=${r.latitude},${r.longitude}" target="_blank"
+                           class="btn-tactile text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F]">
+                            Navigate ↗
+                        </a>
+                        ${r.status !== 'In Progress' && r.status !== 'Resolved' ? `
+                        <button onclick="openResolveModal(${r.id}, 'In Progress')"
+                            class="btn-tactile flex-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">
+                            Start Work
+                        </button>` : ''}
+                        ${r.status !== 'Resolved' ? `
+                        <button onclick="openResolveModal(${r.id}, 'Resolved')"
+                            class="btn-tactile flex-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#138808] hover:bg-[#117607] text-white">
+                            Mark Resolved
+                        </button>` : ''}
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function openResolveModal(id, status) {
+            document.getElementById('modal-report-id').value = id;
+            document.getElementById('modal-target-status').value = status;
+            document.getElementById('modal-title').innerText = `Ticket #${id} → ${status}`;
+            document.getElementById('modal-note').value = '';
+            document.getElementById('resolve-modal').classList.remove('hidden');
+        }
+
+        function closeResolveModal() {
+            document.getElementById('resolve-modal').classList.add('hidden');
+        }
+
+        async function submitStatusUpdate() {
+            const id = document.getElementById('modal-report-id').value;
+            const status = document.getElementById('modal-target-status').value;
+            const resolution_note = document.getElementById('modal-note').value.trim();
+
+            const res = await fetch(`/api/reports/${id}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status, resolution_note })
+            });
+            const data = await res.json();
+            closeResolveModal();
+            if (res.ok) {
+                showResolverToast(`Ticket #${id} updated to ${status}`);
+                fetchResolverReports();
+            } else {
+                showResolverToast(data.error || 'Update failed', true);
+            }
+        }
+
+        function initResolverMap() {
+            if (!resMap) {
+                resMap = L.map('resolver-map').setView([11.2742, 77.6070], 12);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(resMap);
+                resLayer = L.layerGroup().addTo(resMap);
+            }
+            setTimeout(() => resMap.invalidateSize(), 200);
+            drawResolverPins();
+        }
+
+        function drawResolverPins() {
+            if (!resLayer) return;
+            resLayer.clearLayers();
+            const bounds = [];
+            allReports.forEach(r => {
+                const lat = parseFloat(r.latitude), lon = parseFloat(r.longitude);
+                if (isNaN(lat) || isNaN(lon)) return;
+                bounds.push([lat, lon]);
+                L.marker([lat, lon]).addTo(resLayer).bindPopup(
+                    `<div style="font-size:12px;"><b>#${r.id} ${r.category}</b><br>Status: ${r.status}<br><a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" style="color:#0071E3;">Open in Google Maps ↗</a></div>`
+                );
+            });
+            if (bounds.length) resMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+        }
+
+        fetchResolverReports();
+    </script>
+</body>
+</html>

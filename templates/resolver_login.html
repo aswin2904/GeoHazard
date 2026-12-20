@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoHazard — Field Resolver Sign In</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Government of India Utility Strip -->
+    <div class="govt-utility-bar">
+        <div class="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                </svg>
+                <span class="font-medium tracking-tight" data-i18n="govt_banner">Government of India • National GeoHazard Telemetry Portal</span>
+            </div>
+            <select class="lang-select bg-white/10 text-white border border-white/20 rounded-md px-2 py-1 text-xs focus:outline-none cursor-pointer"></select>
+        </div>
+        <div class="tricolour-rule"></div>
+    </div>
+
+    <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-[420px] space-y-5 reveal">
+            <div class="text-center space-y-1.5">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#138808] text-white shadow-sm mb-1">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-semibold tracking-tight text-[#1D1D1F]">Field Resolver Sign In</h1>
+                <p class="text-[13px] text-[#6E6E73]">
+                    Municipal Maintenance &amp; Rapid Hazard Response Portal
+                </p>
+            </div>
+
+            <div class="apple-card p-6 sm:p-7 space-y-5">
+                {% if error %}
+                <div class="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl px-3.5 py-2.5 text-center reveal">
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                <form method="POST" action="/resolver/login" class="space-y-4">
+                    <div>
+                        <label for="res-username" class="block text-xs font-medium text-[#1D1D1F] mb-1.5">Resolver ID / Username</label>
+                        <input type="text" id="res-username" name="username" required autocomplete="username" placeholder="resolver"
+                            class="apple-input w-full px-3.5 py-2.5 text-sm">
+                    </div>
+
+                    <div>
+                        <label for="res-password" class="block text-xs font-medium text-[#1D1D1F] mb-1.5">Password</label>
+                        <input type="password" id="res-password" name="password" required autocomplete="current-password" placeholder="••••••••"
+                            class="apple-input w-full px-3.5 py-2.5 text-sm">
+                    </div>
+
+                    <button type="submit"
+                        class="btn-tactile w-full bg-[#138808] hover:bg-[#117607] text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm">
+                        Enter Field Response Portal
+                    </button>
+
+                    <div class="flex items-center justify-between pt-1 text-xs text-[#6E6E73]">
+                        <span class="font-mono text-[11px]">resolver / resolver123</span>
+                        <button type="button" onclick="fillDemoResolver()" class="text-[#138808] hover:underline font-medium">
+                            Use Demo Credentials
+                        </button>
+                    </div>
+                </form>
+
+                <div class="pt-4 border-t border-black/8 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <a href="/login?switch=1" class="text-[#6E6E73] hover:text-[#1D1D1F] font-medium">← All Roles</a>
+                    <div class="flex items-center gap-3">
+                        <a href="/citizen/login?switch=1" class="text-[#0071E3] hover:underline font-medium">Citizen</a>
+                        <a href="/official/login?switch=1" class="text-[#0B1F3A] hover:underline font-medium">Govt Official</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/i18n.js"></script>
+    <script>
+        function fillDemoResolver() {
+            document.getElementById('res-username').value = 'resolver';
+            document.getElementById('res-password').value = 'resolver123';
+        }
+    </script>
+</body>
+</html>
